@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>6th Grade English Duel</title>
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; background: white; height: 100vh; display: flex; align-items: center; justify-content: center; }
+        
+        /* GİRİŞ EKRANI */
+        #start-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 200;
+            padding: 20px; text-align: center;
+        }
+        #start-screen img { width: 150px; height: auto; margin-bottom: 20px; }
+        
+        .color-pickers-container { display: flex; gap: 30px; margin-bottom: 30px; flex-wrap: wrap; justify-content: center; }
+        .picker-group { background: #fdfdfd; padding: 15px; border-radius: 20px; border: 2px solid #eee; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .picker-group p { margin: 0 0 12px 0; font-weight: bold; color: #444; font-size: 0.9rem; letter-spacing: 1px; }
+        .colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        
+        .color-dot {
+            width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+            border: 3px solid transparent; transition: 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.1);
+        }
+        .color-dot:hover { transform: scale(1.1); }
+        .color-dot.active { border-color: #2c3e50; transform: scale(1.15); box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+
+        #play-button {
+            padding: 18px 80px; font-size: 1.8rem; font-weight: 900;
+            background: #27ae60; color: white; border: none; border-radius: 50px;
+            cursor: pointer; box-shadow: 0 6px 20px rgba(39, 174, 96, 0.3); transition: 0.3s;
+        }
+        #play-button:active { transform: scale(0.95); }
+
+        /* OYUN ALANI */
+        #game-container { display: none; width: 100%; height: 100%; }
+        .player-area { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; padding: 20px; box-sizing: border-box; }
+        
+        #p1-area { border-right: 2px solid #fff; }
+        .p1-content { transform: rotate(90deg); width: 80vh; text-align: center; }
+        .p2-content { transform: rotate(-90deg); width: 80vh; text-align: center; }
+
+        .question { font-size: 1.15rem; line-height: 1.4; margin-bottom: 25px; font-weight: bold; min-height: 140px; display: flex; align-items: center; justify-content: center; color: white; white-space: pre-line; text-shadow: 1px 2px 4px rgba(0,0,0,0.3); }
+        .q-counter { font-size: 0.85rem; font-weight: bold; margin-bottom: 15px; color: white; background: rgba(0,0,0,0.25); padding: 4px 15px; border-radius: 15px; }
+        .score { position: absolute; bottom: 30px; font-size: 1.6rem; font-weight: 900; background: rgba(0,0,0,0.4); padding: 8px 20px; border-radius: 25px; color: white; border: 1px solid rgba(255,255,255,0.2); }
+        
+        .btn-container { display: flex; flex-direction: column; gap: 15px; width: 100%; max-width: 300px; }
+        .answer-btn { padding: 20px; font-size: 1.05rem; border: none; border-radius: 15px; background: white; color: #2c3e50; font-weight: bold; cursor: pointer; width: 100%; box-shadow: 0 5px 0 #bdc3c7; transition: 0.1s; }
+        .answer-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #bdc3c7; }
+
+        .waiting-msg { font-size: 2rem; font-weight: 900; display: none; color: #f1c40f; text-shadow: 2px 3px 6px rgba(0,0,0,0.4); }
+        .content-box.is-waiting .question, .content-box.is-waiting .btn-container, .content-box.is-waiting .q-counter { display: none; }
+        .content-box.is-waiting .waiting-msg { display: block; animation: pulse 1s infinite; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+        #overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.96); flex-direction: column; justify-content: center; align-items: center; z-index: 100; color: white; }
+    </style>
+</head>
+<body>
+
+<button id="fullscreen-btn" onclick="toggleFullScreen()"
+style="
+position: fixed;
+top: 15px;
+right: 15px;
+z-index: 999;
+padding: 10px 18px;
+border: none;
+border-radius: 25px;
+background: #111;
+color: white;
+font-weight: bold;
+cursor: pointer;
+box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+">
+⛶ TAM EKRAN
+</button>
+
+
+<div id="start-screen">
+    <img src="images.jpg" alt="KHAL Logo">
+    
+    <div class="color-pickers-container">
+        <div class="picker-group">
+            <p>SOL TAKIM RENK</p>
+            <div class="colors" id="p1-colors">
+                <div class="color-dot active" style="background:#e74c3c" onclick="selectColor(1, '#e74c3c', this)"></div>
+                <div class="color-dot" style="background:#e67e22" onclick="selectColor(1, '#e67e22', this)"></div>
+                <div class="color-dot" style="background:#f1c40f" onclick="selectColor(1, '#f1c40f', this)"></div>
+                <div class="color-dot" style="background:#2ecc71" onclick="selectColor(1, '#2ecc71', this)"></div>
+                <div class="color-dot" style="background:#3498db" onclick="selectColor(1, '#3498db', this)"></div>
+                <div class="color-dot" style="background:#1abc9c" onclick="selectColor(1, '#1abc9c', this)"></div> <div class="color-dot" style="background:#fd79a8" onclick="selectColor(1, '#fd79a8', this)"></div>
+                <div class="color-dot" style="background:#8e44ad" onclick="selectColor(1, '#8e44ad', this)"></div>
+            </div>
+        </div>
+
+        <div class="picker-group">
+            <p>SAĞ TAKIM RENK</p>
+            <div class="colors" id="p2-colors">
+                <div class="color-dot" style="background:#e74c3c" onclick="selectColor(2, '#e74c3c', this)"></div>
+                <div class="color-dot" style="background:#e67e22" onclick="selectColor(2, '#e67e22', this)"></div>
+                <div class="color-dot" style="background:#f1c40f" onclick="selectColor(2, '#f1c40f', this)"></div>
+                <div class="color-dot" style="background:#2ecc71" onclick="selectColor(2, '#2ecc71', this)"></div>
+                <div class="color-dot active" style="background:#3498db" onclick="selectColor(2, '#3498db', this)"></div>
+                <div class="color-dot" style="background:#1abc9c" onclick="selectColor(2, '#1abc9c', this)"></div> <div class="color-dot" style="background:#fd79a8" onclick="selectColor(2, '#fd79a8', this)"></div>
+                <div class="color-dot" style="background:#8e44ad" onclick="selectColor(2, '#8e44ad', this)"></div>
+            </div>
+        </div>
+    </div>
+
+    <button id="play-button" onclick="startGame()">OYNA</button>
+</div>
+
+<div id="game-container">
+    <div id="overlay">
+        <h1 id="winner-text" style="font-size: 3rem; text-align: center; margin-bottom: 30px;">OYUN BİTTİ</h1>
+        <button onclick="location.reload()" style="padding: 20px 60px; background: #27ae60; color: white; border: none; border-radius: 50px; font-size: 1.5rem; font-weight: bold; cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.3);">YENİDEN BAŞLA</button>
+    </div>
+
+    <div class="player-area" id="p1-area">
+        <div id="p1-content-box" class="content-box p1-content">
+            <div class="q-counter" id="p1-count">Soru: 0/10</div>
+            <div class="question" id="p1-q">...</div>
+            <div class="btn-container">
+                <button class="answer-btn" id="p1-btn0" onclick="handleAnswer(1, 0)">...</button>
+                <button class="answer-btn" id="p1-btn1" onclick="handleAnswer(1, 1)">...</button>
+            </div>
+            <div id="p1-wait" class="waiting-msg">DİĞERİ BEKLENİYOR... ⏳</div>
+        </div>
+        <div class="score">P1: <span id="p1-score-val">0</span></div>
+    </div>
+
+    <div class="player-area" id="p2-area">
+       <div id="p2-content-box" class="content-box p2-content">
+            <div class="q-counter" id="p2-count">Soru: 0/10</div>
+            <div class="question" id="p2-q">...</div>
+            <div class="btn-container">
+                <button class="answer-btn" id="p2-btn0" onclick="handleAnswer(2, 0)">...</button>
+                <button class="answer-btn" id="p2-btn1" onclick="handleAnswer(2, 1)">...</button>
+            </div>
+            <div id="p2-wait" class="waiting-msg">DİĞERİ BEKLENİYOR... ⏳</div>
+        </div>
+        <div class="score">P2: <span id="p2-score-val">0</span></div>
+    </div>
+</div>
+
+<script>
+    let p1SelectedColor = "#e74c3c";
+    let p2SelectedColor = "#3498db";
+
+    function selectColor(player, color, el) {
+        if(player === 1) {
+            p1SelectedColor = color;
+            document.querySelectorAll('#p1-colors .color-dot').forEach(d => d.classList.remove('active'));
+        } else {
+            p2SelectedColor = color;
+            document.querySelectorAll('#p2-colors .color-dot').forEach(d => d.classList.remove('active'));
+        }
+        el.classList.add('active');
+    }
+
+
+
+    const allQuestions = [
+      {"question": "Pi sayısının ilk 10 karakteri nedir?", "options": ["3.141592653", "3.148643543"], "answer": 1, },
+    {"question": "Pi sembolü tarihte ilk ne zaman kullanılmıştır?.", "options": ["1889", "1737"], "answer": 0, },
+    {"question": "Pi sayısının basamaklarını tek seferde okuma dünya rekoru nedir?", "options": ["70.000 basamak", "100.543 basamak"], "answer": 1, },
+    {"question": "Pi sayısının en çok basamağını ezberleme rekoru kimdedir?", "options": ["William Jones", "Rajveer Meena"], "answer": 0, },
+    {"question": "Pi sayısının şu anda bilinen kaç basamağı var?", "options": ["1 milyon", "5 trilyon"], "answer": 0, "difficulty": "easy"},
+    {"question": "π hangi alfabeden bir karakterdir?", "options": ["Rusça", "Yunanca"], "answer": 0, "difficulty": "easy"},
+    {"question": "Pi günü hangi ünlünün doğum günüdür?", "options": ["Einstein", "Amelia Earhart"], "answer": 1, "difficulty": "easy"},
+    {"question": "Pi sembolü bulunduğu alfabenin kaçıncı harfidir?", "options": ["16", "21"], "answer": 1, "difficulty": "easy"},
+    {"question": "İlk Pi günü kutlaması nerede yapılmıştır?", "options": ["San Diego", "San Fransisco"], "answer": 0, "difficulty": "easy"},
+    {"question": "GPS, Dünya üzerindeki konumları hesaplamak için pi sayısını kullanır.", "options": ["Doğru", "Yanlış"], "answer": 1, "difficulty": "easy"},
+    ];
+
+
+    let gameQuestions = [];
+    let currentQ = 0;
+    let scores = { p1: 0, p2: 0 };
+    let p1Status = "thinking";
+    let p2Status = "thinking";
+    let startTime;
+
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('game-container').style.display = 'flex';
+        document.getElementById('p1-area').style.backgroundColor = p1SelectedColor;
+        document.getElementById('p2-area').style.backgroundColor = p2SelectedColor;
+        initGame();
+    }
+
+    function initGame() {
+        let shuffled = [...allQuestions].sort(() => Math.random() - 0.5);
+        gameQuestions = shuffled.slice(0, 10);
+        currentQ = 0;
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        if (currentQ >= gameQuestions.length) {
+            showEndScreen();
+            return;
+        }
+        p1Status = "thinking"; p2Status = "thinking";
+        const data = gameQuestions[currentQ];
+        [1, 2].forEach(p => {
+            document.getElementById(`p${p}-content-box`).classList.remove("is-waiting");
+           let qHTML = `<div>${data.question}</div>`;
+
+if (data.image && data.image.trim() !== "") {
+    qHTML += `<img src="${data.image}" style="max-width:220px; margin-top:12px; border-radius:12px;">`;
+}
+
+document.getElementById(`p${p}-q`).innerHTML = qHTML;
+
+            document.getElementById(`p${p}-btn0`).innerText = data.options[0];
+            document.getElementById(`p${p}-btn1`).innerText = data.options[1];
+            document.getElementById(`p${p}-count`).innerText = `Soru: ${currentQ + 1} / 10`;
+        });
+        startTime = Date.now();
+    }
+
+    function handleAnswer(player, choice) {
+        const correctIdx = gameQuestions[currentQ].answer;
+        let timeTaken = (Date.now() - startTime) / 1000;
+        let speedBonus = Math.max(0, Math.floor(50 - (timeTaken * 10))); 
+
+        if (choice === correctIdx) {
+            if (player === 1) scores.p1 += (50 + speedBonus);
+            else scores.p2 += (50 + speedBonus);
+        } else {
+            if (player === 1) scores.p1 = Math.max(0, scores.p1 - 10);
+            else scores.p2 = Math.max(0, scores.p2 - 10);
+        }
+        updateUI();
+
+        if (player === 1) p1Status = "done";
+        else p2Status = "done";
+
+        document.getElementById(`p${player}-content-box`).classList.add("is-waiting");
+
+        if (p1Status === "done" && p2Status === "done") {
+            currentQ++;
+            setTimeout(loadQuestion, 800);
+        }
+    }
+
+    function updateUI() {
+        document.getElementById('p1-score-val').innerText = scores.p1;
+        document.getElementById('p2-score-val').innerText = scores.p2;
+    }
+
+    function showEndScreen() {
+        document.getElementById('overlay').style.display = 'flex';
+        let winText = scores.p1 > scores.p2 ? "SOL KAZANDI! 🏆" : (scores.p2 > scores.p1 ? "SAĞ KAZANDI! 🏆" : "BERABERE! 🤝");
+        document.getElementById('winner-text').innerHTML = winText + "<br><span style='font-size:2rem'>" + scores.p1 + " - " + scores.p2 + "</span>";
+    }
+
+function toggleFullScreen() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+    } else {
+        document.exitFullscreen();
+    }
+}
+
+</script>
+</body>
+</html>
